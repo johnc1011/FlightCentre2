@@ -554,7 +554,11 @@
           const rect = this.canvas.getBoundingClientRect();
           const x = e.clientX - rect.left;
           const y = e.clientY - rect.top;
+          const wasEndState = this.simulation.endState;
           this.simulation.dropBall(x, y);
+          if (wasEndState) {
+            document.getElementById('speed').value = 1;
+          }
         });
       }
     }
