@@ -371,6 +371,123 @@
         }
       }
     }
+
+    // ---- Renderer ----
+    class Renderer {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+      }
+
+      draw(sim) {
+        const ctx = this.ctx;
+        const W = this.canvas.width;
+        const H = this.canvas.height;
+
+        // Clear
+        ctx.clearRect(0, 0, W, H);
+
+        // Draw balls (dead ones skipped, dying ones fade)
+        for (const ball of sim.balls) {
+          if (ball.state === 'dead') continue;
+          this._drawBall(ball);
+        }
+
+        // Draw annotations
+        for (const ann of sim.annotations) {
+          this._drawAnnotation(ann);
+        }
+
+        // End-state dim overlay
+        if (sim.endStateDimAlpha > 0) {
+          ctx.fillStyle = `rgba(248,248,248,${sim.endStateDimAlpha})`;
+          ctx.fillRect(0, 0, W, H);
+        }
+
+        // End-state labels + text
+        if (sim.endState) {
+          this._drawEndState(sim);
+        }
+      }
+
+      _drawBall(ball) {
+        const ctx = this.ctx;
+        const { x, y, radius, number, alpha } = ball;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        // Shadow
+        ctx.shadowColor = 'rgba(0,0,0,0.10)';
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 2;
+
+        // Fill
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+
+        // Stroke
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.strokeStyle = '#cccccc';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Number
+        ctx.fillStyle = '#444444';
+        ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(number, x, y);
+
+        ctx.restore();
+      }
+
+      _drawAnnotation(ann) {
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.globalAlpha = ann.alpha * 0.7;
+        ctx.fillStyle = '#888888';
+        ctx.font = '12px "Courier New", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(ann.text, ann.x, ann.y - 28);
+        ctx.restore();
+      }
+
+      _drawEndState(sim) {
+        const ctx = this.ctx;
+        const W = this.canvas.width;
+        const H = this.canvas.height;
+        const alive = sim.balls.filter(b => b.isAlive());
+
+        // "prime" label under each surviving ball
+        if (sim.endStateTextAlpha > 0) {
+          ctx.save();
+          ctx.globalAlpha = sim.endStateTextAlpha * 0.5;
+          ctx.fillStyle = '#aaaaaa';
+          ctx.font = '10px system-ui, -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          for (const ball of alive) {
+            ctx.fillText('prime', ball.x, ball.y + ball.radius + 4);
+          }
+          ctx.restore();
+
+          // "Only primes remain." centred bottom
+          ctx.save();
+          ctx.globalAlpha = sim.endStateTextAlpha;
+          ctx.fillStyle = '#888888';
+          ctx.font = '14px system-ui, -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'bottom';
+          ctx.fillText('Only primes remain.', W / 2, H - 16);
+          ctx.restore();
+        }
+      }
+    }
   </script>
 </body>
 </html>
