@@ -197,6 +197,120 @@
       assert(a.isDone(), 'done at 600ms');
     }
 
+    // ---- Physics functions ----
+    function isPrime(n) {
+      if (n < 2) return false;
+      for (let i = 2; i <= Math.sqrt(n); i++) {
+        if (n % i === 0) return false;
+      }
+      return true;
+    }
+
+    function bounceWalls(ball, w, h) {
+      if (ball.x - ball.radius < 0) {
+        ball.x = ball.radius;
+        ball.vx = Math.abs(ball.vx);
+      } else if (ball.x + ball.radius > w) {
+        ball.x = w - ball.radius;
+        ball.vx = -Math.abs(ball.vx);
+      }
+      if (ball.y - ball.radius < 0) {
+        ball.y = ball.radius;
+        ball.vy = Math.abs(ball.vy);
+      } else if (ball.y + ball.radius > h) {
+        ball.y = h - ball.radius;
+        ball.vy = -Math.abs(ball.vy);
+      }
+    }
+
+    function resolveCollision(a, b) {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist === 0 || dist >= a.radius + b.radius) return false;
+
+      const nx = dx / dist;
+      const ny = dy / dist;
+
+      const dvx = a.vx - b.vx;
+      const dvy = a.vy - b.vy;
+      const impulse = dvx * nx + dvy * ny;
+
+      if (impulse <= 0) return false; // already separating
+
+      a.vx -= impulse * nx;
+      a.vy -= impulse * ny;
+      b.vx += impulse * nx;
+      b.vy += impulse * ny;
+
+      const overlap = (a.radius + b.radius) - dist;
+      a.x -= (overlap / 2) * nx;
+      a.y -= (overlap / 2) * ny;
+      b.x += (overlap / 2) * nx;
+      b.y += (overlap / 2) * ny;
+
+      return true;
+    }
+
+    suite('isPrime');
+    assert(isPrime(2), '2 is prime');
+    assert(isPrime(3), '3 is prime');
+    assert(isPrime(7), '7 is prime');
+    assert(isPrime(97), '97 is prime');
+    assert(!isPrime(1), '1 is not prime');
+    assert(!isPrime(4), '4 is not prime');
+    assert(!isPrime(100), '100 is not prime');
+    assert(!isPrime(99), '99 is not prime');
+
+    suite('bounceWalls');
+    {
+      const b = new Ball(2, 5, 300, -50, 0); // near left wall, moving left
+      bounceWalls(b, 800, 600);
+      assert(b.vx > 0, 'bounces off left wall: vx now positive');
+      assert(b.x === b.radius, 'position corrected to radius from left');
+    }
+    {
+      const b = new Ball(2, 795, 300, 50, 0); // near right wall, moving right
+      bounceWalls(b, 800, 600);
+      assert(b.vx < 0, 'bounces off right wall: vx now negative');
+      assert(b.x === 800 - b.radius, 'position corrected from right');
+    }
+    {
+      const b = new Ball(2, 400, 5, 0, -50); // near top wall, moving up
+      bounceWalls(b, 800, 600);
+      assert(b.vy > 0, 'bounces off top wall: vy now positive');
+    }
+    {
+      const b = new Ball(2, 400, 595, 0, 50); // near bottom wall, moving down
+      bounceWalls(b, 800, 600);
+      assert(b.vy < 0, 'bounces off bottom wall: vy now negative');
+    }
+
+    suite('resolveCollision');
+    {
+      // Head-on collision: a moves right, b moves left, directly facing
+      const a = new Ball(2, 50, 100, 100, 0);
+      const b = new Ball(3, 94, 100, -100, 0); // 44px apart = r+r, overlapping slightly
+      const collided = resolveCollision(a, b);
+      assert(collided, 'collision detected and resolved');
+      assert(a.vx < 0, 'a now moves left after head-on');
+      assert(b.vx > 0, 'b now moves right after head-on');
+    }
+    {
+      // No collision: balls far apart
+      const a = new Ball(2, 0, 0, 100, 0);
+      const b = new Ball(3, 200, 0, -100, 0);
+      const collided = resolveCollision(a, b);
+      assert(!collided, 'no collision when far apart');
+    }
+    {
+      // Already separating: overlapping but moving apart — should not resolve
+      const a = new Ball(2, 50, 100, -100, 0); // moving left
+      const b = new Ball(3, 94, 100, 100, 0);  // moving right — already separating
+      const collided = resolveCollision(a, b);
+      assert(!collided, 'no impulse applied when already separating');
+    }
+
     // Summary (runs last via defer trick — append after all sync code)
     setTimeout(() => {
       const s = document.createElement('p');
