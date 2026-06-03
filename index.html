@@ -86,7 +86,46 @@
     <div id="rule-toggles"></div>
   </div>
   <script>
-    // Classes and functions will be added in subsequent tasks
+    // ---- Ball ----
+    class Ball {
+      constructor(number, x, y, vx, vy, radius = 22) {
+        this.number = number;
+        this.x = x;
+        this.y = y;
+        this.vx = vx;
+        this.vy = vy;
+        this.radius = radius;
+        this.state = 'alive'; // 'alive' | 'dying' | 'dead'
+        this.alpha = 1.0;
+      }
+      isAlive() { return this.state === 'alive'; }
+      tick(dt) {
+        if (this.state === 'dying') {
+          this.alpha -= dt / 300;
+          if (this.alpha <= 0) {
+            this.alpha = 0;
+            this.state = 'dead';
+          }
+        }
+      }
+    }
+
+    // ---- Annotation ----
+    class Annotation {
+      constructor(x, y, text) {
+        this.x = x;
+        this.y = y;
+        this.text = text;
+        this.alpha = 1.0;
+        this.lifetime = 600;
+        this.elapsed = 0;
+      }
+      tick(dt) {
+        this.elapsed += dt;
+        this.alpha = Math.max(0, 1 - this.elapsed / this.lifetime);
+      }
+      isDone() { return this.elapsed >= this.lifetime; }
+    }
   </script>
 </body>
 </html>

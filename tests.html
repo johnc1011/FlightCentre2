@@ -36,7 +36,83 @@
       assert(Math.abs(a - b) < epsilon, label + ` (got ${a.toFixed(4)}, expected ${b.toFixed(4)})`);
     }
 
-    // ---- classes and tests will be added in subsequent tasks ----
+    // ---- Ball ----
+    class Ball {
+      constructor(number, x, y, vx, vy, radius = 22) {
+        this.number = number;
+        this.x = x;
+        this.y = y;
+        this.vx = vx;
+        this.vy = vy;
+        this.radius = radius;
+        this.state = 'alive'; // 'alive' | 'dying' | 'dead'
+        this.alpha = 1.0;
+      }
+      isAlive() { return this.state === 'alive'; }
+      tick(dt) {
+        if (this.state === 'dying') {
+          this.alpha -= dt / 300;
+          if (this.alpha <= 0) {
+            this.alpha = 0;
+            this.state = 'dead';
+          }
+        }
+      }
+    }
+
+    // ---- Annotation ----
+    class Annotation {
+      constructor(x, y, text) {
+        this.x = x;
+        this.y = y;
+        this.text = text;
+        this.alpha = 1.0;
+        this.lifetime = 600;
+        this.elapsed = 0;
+      }
+      tick(dt) {
+        this.elapsed += dt;
+        this.alpha = Math.max(0, 1 - this.elapsed / this.lifetime);
+      }
+      isDone() { return this.elapsed >= this.lifetime; }
+    }
+
+    // ---- Tests ----
+    suite('Ball');
+    {
+      const b = new Ball(6, 100, 200, 10, -10);
+      assert(b.number === 6, 'number set');
+      assert(b.state === 'alive', 'initial state alive');
+      assert(b.isAlive(), 'isAlive() true when alive');
+      assert(b.alpha === 1.0, 'initial alpha 1.0');
+    }
+    {
+      const b = new Ball(7, 0, 0, 0, 0);
+      b.state = 'dying';
+      b.tick(300);
+      assert(b.alpha <= 0, 'alpha reaches 0 after 300ms');
+      assert(b.state === 'dead', 'state becomes dead when alpha 0');
+    }
+    {
+      const b = new Ball(7, 0, 0, 0, 0);
+      b.state = 'dying';
+      b.tick(150);
+      assertClose(b.alpha, 0.5, 'alpha is 0.5 after 150ms');
+      assert(b.state === 'dying', 'still dying at 150ms');
+    }
+
+    suite('Annotation');
+    {
+      const a = new Annotation(50, 50, '2|6');
+      assert(a.alpha === 1.0, 'initial alpha 1.0');
+      assert(!a.isDone(), 'not done at start');
+      a.tick(300);
+      assertClose(a.alpha, 0.5, 'alpha 0.5 at 300ms');
+      assert(!a.isDone(), 'not done at 300ms');
+      a.tick(300);
+      assert(a.alpha === 0, 'alpha 0 at 600ms');
+      assert(a.isDone(), 'done at 600ms');
+    }
 
     // Summary (runs last via defer trick — append after all sync code)
     setTimeout(() => {
