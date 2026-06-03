@@ -488,6 +488,80 @@
         }
       }
     }
+
+    // ---- App ----
+    class App {
+      constructor() {
+        this.canvas = document.getElementById('canvas');
+        this.ruleEngine = new RuleEngine();
+        this.simulation = new Simulation(this.canvas, this.ruleEngine);
+        this.renderer = new Renderer(this.canvas);
+        this.lastTime = null;
+
+        this._buildRulePills();
+        this._bindControls();
+      }
+
+      start() {
+        this.simulation.start();
+        requestAnimationFrame(ts => this._loop(ts));
+      }
+
+      _loop(timestamp) {
+        const dt = this.lastTime ? Math.min(timestamp - this.lastTime, 50) : 16;
+        this.lastTime = timestamp;
+        this.simulation.update(dt);
+        this.renderer.draw(this.simulation);
+
+        // Pulse restart button during end state
+        const restartBtn = document.getElementById('restart');
+        if (this.simulation.endState) {
+          restartBtn.classList.add('pulse');
+        } else {
+          restartBtn.classList.remove('pulse');
+        }
+
+        requestAnimationFrame(ts => this._loop(ts));
+      }
+
+      _buildRulePills() {
+        const container = document.getElementById('rule-toggles');
+        this.ruleEngine.rules.forEach((rule, i) => {
+          const btn = document.createElement('button');
+          btn.className = 'rule-pill' + (rule.enabled ? '' : ' inactive');
+          btn.textContent = rule.name;
+          btn.addEventListener('click', () => {
+            rule.enabled = !rule.enabled;
+            btn.className = 'rule-pill' + (rule.enabled ? '' : ' inactive');
+          });
+          container.appendChild(btn);
+        });
+      }
+
+      _bindControls() {
+        document.getElementById('speed').addEventListener('input', e => {
+          this.simulation.speedMultiplier = parseFloat(e.target.value);
+        });
+
+        document.getElementById('restart').addEventListener('click', () => {
+          this.simulation.reset();
+          this.simulation.start();
+          document.getElementById('speed').value = 1;
+          this.simulation.speedMultiplier = 1.0;
+        });
+
+        this.canvas.addEventListener('click', e => {
+          const rect = this.canvas.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          this.simulation.dropBall(x, y);
+        });
+      }
+    }
+
+    // Init
+    const app = new App();
+    app.start();
   </script>
 </body>
 </html>
