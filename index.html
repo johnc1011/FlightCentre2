@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Emergent Rules</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #e8e8e8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    canvas {
+      background: #f8f8f8;
+      display: block;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.10);
+      border-radius: 6px;
+    }
+    #controls {
+      width: 800px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 4px;
+    }
+    #speed-label {
+      font-size: 12px;
+      color: #999;
+      white-space: nowrap;
+    }
+    #speed {
+      flex: 1;
+      accent-color: #555;
+    }
+    #restart {
+      background: none;
+      border: 1.5px solid #ccc;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      cursor: pointer;
+      font-size: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #666;
+      line-height: 1;
+      padding: 0;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    #restart:hover { border-color: #888; color: #333; }
+    #restart.pulse {
+      animation: pulse 1.2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { border-color: #ccc; }
+      50% { border-color: #555; }
+    }
+    .rule-pill {
+      background: #333;
+      color: #fff;
+      border: 1.5px solid #333;
+      border-radius: 16px;
+      padding: 5px 14px;
+      cursor: pointer;
+      font-size: 12px;
+      transition: background 0.15s, color 0.15s;
+    }
+    .rule-pill.inactive {
+      background: transparent;
+      color: #aaa;
+      border-color: #ccc;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas" width="800" height="600"></canvas>
+  <div id="controls">
+    <span id="speed-label">Speed</span>
+    <input type="range" id="speed" min="0.25" max="3" step="0.05" value="1">
+    <button id="restart" title="Restart">↻</button>
+    <div id="rule-toggles"></div>
+  </div>
+  <script>
+    // Classes and functions will be added in subsequent tasks
+  </script>
+</body>
+</html>

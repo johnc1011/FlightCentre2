@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Tests</title>
+  <style>
+    body { font-family: monospace; padding: 20px; background: #fafafa; }
+    .pass { color: green; }
+    .fail { color: red; font-weight: bold; }
+    h2 { margin: 16px 0 8px; font-size: 14px; color: #333; }
+  </style>
+</head>
+<body>
+  <h1>Tests</h1>
+  <script>
+    let passed = 0, failed = 0;
+    function assert(condition, label) {
+      const el = document.createElement('div');
+      if (condition) {
+        el.className = 'pass';
+        el.textContent = '✓ ' + label;
+        passed++;
+      } else {
+        el.className = 'fail';
+        el.textContent = '✗ ' + label;
+        failed++;
+      }
+      document.body.appendChild(el);
+    }
+    function suite(name) {
+      const h = document.createElement('h2');
+      h.textContent = name;
+      document.body.appendChild(h);
+    }
+    function assertClose(a, b, label, epsilon = 0.001) {
+      assert(Math.abs(a - b) < epsilon, label + ` (got ${a.toFixed(4)}, expected ${b.toFixed(4)})`);
+    }
+
+    // ---- classes and tests will be added in subsequent tasks ----
+
+    // Summary (runs last via defer trick — append after all sync code)
+    setTimeout(() => {
+      const s = document.createElement('p');
+      s.style.marginTop = '20px';
+      s.style.fontWeight = 'bold';
+      s.textContent = `${passed} passed, ${failed} failed`;
+      s.style.color = failed > 0 ? 'red' : 'green';
+      document.body.appendChild(s);
+    }, 0);
+  </script>
+</body>
+</html>
