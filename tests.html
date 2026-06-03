@@ -77,6 +77,89 @@
       isDone() { return this.elapsed >= this.lifetime; }
     }
 
+    // ---- RuleEngine ----
+    class Rule {
+      constructor(name, description, enabled, apply) {
+        this.name = name;
+        this.description = description;
+        this.enabled = enabled;
+        this.apply = apply;
+      }
+    }
+
+    class RuleEngine {
+      constructor() {
+        this.rules = [
+          new Rule(
+            'Factor Collision',
+            'When two balls collide, if one is a factor of the other, the larger ball is deleted.',
+            true,
+            (a, b) => {
+              const [small, large] = a.number < b.number ? [a, b] : [b, a];
+              if (large.number % small.number === 0) {
+                return {
+                  annotation: `${small.number}|${large.number}`,
+                  deleteBall: large
+                };
+              }
+              return null;
+            }
+          )
+        ];
+      }
+
+      apply(a, b) {
+        for (const rule of this.rules) {
+          if (!rule.enabled) continue;
+          const result = rule.apply(a, b);
+          if (result) return result;
+        }
+        return null;
+      }
+    }
+
+    suite('RuleEngine');
+    {
+      const re = new RuleEngine();
+      const a = new Ball(2, 0, 0, 0, 0);
+      const b = new Ball(6, 0, 0, 0, 0);
+      const result = re.apply(a, b);
+      assert(result !== null, '2|6: rule triggers');
+      assert(result.deleteBall === b, '2|6: larger (6) deleted');
+      assert(result.annotation === '2|6', '2|6: annotation text correct');
+    }
+    {
+      const re = new RuleEngine();
+      const a = new Ball(6, 0, 0, 0, 0);
+      const b = new Ball(2, 0, 0, 0, 0);
+      const result = re.apply(a, b);
+      assert(result !== null, '6|2 (reversed order): rule triggers');
+      assert(result.deleteBall.number === 6, 'larger (6) still deleted regardless of argument order');
+    }
+    {
+      const re = new RuleEngine();
+      const a = new Ball(7, 0, 0, 0, 0);
+      const b = new Ball(3, 0, 0, 0, 0);
+      const result = re.apply(a, b);
+      assert(result === null, '7 and 3: no factor relation, no deletion');
+    }
+    {
+      const re = new RuleEngine();
+      const a = new Ball(2, 0, 0, 0, 0);
+      const b = new Ball(6, 0, 0, 0, 0);
+      re.rules[0].enabled = false;
+      const result = re.apply(a, b);
+      assert(result === null, 'disabled rule returns null');
+    }
+    {
+      const re = new RuleEngine();
+      const a = new Ball(4, 0, 0, 0, 0);
+      const b = new Ball(100, 0, 0, 0, 0);
+      const result = re.apply(a, b);
+      assert(result !== null, '4|100: rule triggers');
+      assert(result.deleteBall.number === 100, '100 deleted');
+    }
+
     // ---- Tests ----
     suite('Ball');
     {

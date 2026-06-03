@@ -126,6 +126,47 @@
       }
       isDone() { return this.elapsed >= this.lifetime; }
     }
+
+    // ---- RuleEngine ----
+    class Rule {
+      constructor(name, description, enabled, apply) {
+        this.name = name;
+        this.description = description;
+        this.enabled = enabled;
+        this.apply = apply;
+      }
+    }
+
+    class RuleEngine {
+      constructor() {
+        this.rules = [
+          new Rule(
+            'Factor Collision',
+            'When two balls collide, if one is a factor of the other, the larger ball is deleted.',
+            true,
+            (a, b) => {
+              const [small, large] = a.number < b.number ? [a, b] : [b, a];
+              if (large.number % small.number === 0) {
+                return {
+                  annotation: `${small.number}|${large.number}`,
+                  deleteBall: large
+                };
+              }
+              return null;
+            }
+          )
+        ];
+      }
+
+      apply(a, b) {
+        for (const rule of this.rules) {
+          if (!rule.enabled) continue;
+          const result = rule.apply(a, b);
+          if (result) return result;
+        }
+        return null;
+      }
+    }
   </script>
 </body>
 </html>
