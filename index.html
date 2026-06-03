@@ -127,6 +127,25 @@
       isDone() { return this.elapsed >= this.lifetime; }
     }
 
+    // ---- Explosion ----
+    class Explosion {
+      constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.radius = 22;
+        this.alpha = 0.5;
+        this.lifetime = 400;
+        this.elapsed = 0;
+      }
+      tick(dt) {
+        this.elapsed += dt;
+        const t = Math.min(1, this.elapsed / this.lifetime);
+        this.radius = 22 + 44 * t;
+        this.alpha = 0.5 * (1 - t);
+      }
+      isDone() { return this.elapsed >= this.lifetime; }
+    }
+
     // ---- RuleEngine ----
     class Rule {
       constructor(name, description, enabled, apply) {
@@ -230,6 +249,7 @@
         this.ruleEngine = ruleEngine;
         this.balls = [];
         this.annotations = [];
+        this.explosions = [];
         this.speedMultiplier = 1.0;
         this.nextSpawnIndex = 0;    // 0-based; ball number = index + 2
         this.spawnTimer = 0;
@@ -248,6 +268,7 @@
       reset() {
         this.balls = [];
         this.annotations = [];
+        this.explosions = [];
         this.speedMultiplier = 1.0;
         this.nextSpawnIndex = 0;
         this.spawnTimer = 0;
@@ -263,6 +284,7 @@
         this._moveBalls(dt);
         this._detectCollisions();
         this._tickAnnotations(dt);
+        this._tickExplosions(dt);
         this._tickDyingBalls(dt);
         this._updateEndState(dt);
       }
@@ -309,6 +331,7 @@
               const result = this.ruleEngine.apply(a, b);
               if (result) {
                 result.deleteBall.state = 'dying';
+                this.explosions.push(new Explosion(result.deleteBall.x, result.deleteBall.y));
                 const mx = (a.x + b.x) / 2;
                 const my = (a.y + b.y) / 2;
                 this.annotations.push(new Annotation(mx, my, result.annotation));
@@ -322,6 +345,11 @@
       _tickAnnotations(dt) {
         for (const ann of this.annotations) ann.tick(dt);
         this.annotations = this.annotations.filter(a => !a.isDone());
+      }
+
+      _tickExplosions(dt) {
+        for (const exp of this.explosions) exp.tick(dt);
+        this.explosions = this.explosions.filter(e => !e.isDone());
       }
 
       _tickDyingBalls(dt) {
@@ -393,6 +421,11 @@
           this._drawBall(ball);
         }
 
+        // Draw explosions
+        for (const exp of sim.explosions) {
+          this._drawExplosion(exp);
+        }
+
         // Draw annotations
         for (const ann of sim.annotations) {
           this._drawAnnotation(ann);
@@ -442,6 +475,18 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(number, x, y);
 
+        ctx.restore();
+      }
+
+      _drawExplosion(exp) {
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.globalAlpha = exp.alpha;
+        ctx.beginPath();
+        ctx.arc(exp.x, exp.y, exp.radius, 0, Math.PI * 2);
+        ctx.strokeStyle = '#aaaaaa';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
         ctx.restore();
       }
 
