@@ -97,6 +97,11 @@
         this.radius = radius;
         this.state = 'alive'; // 'alive' | 'dying' | 'dead'
         this.alpha = 1.0;
+        const hue = Math.round((number * 137.508) % 360);
+        this.fillColor = `hsl(${hue},60%,88%)`;
+        this.strokeColor = `hsl(${hue},65%,52%)`;
+        this.textColor = `hsl(${hue},60%,28%)`;
+        this.explosionColor = `hsl(${hue},80%,52%)`;
       }
       isAlive() { return this.state === 'alive'; }
       tick(dt) {
@@ -129,19 +134,31 @@
 
     // ---- Explosion ----
     class Explosion {
-      constructor(x, y) {
+      constructor(x, y, color) {
         this.x = x;
         this.y = y;
-        this.radius = 22;
-        this.alpha = 0.5;
-        this.lifetime = 400;
+        this.color = color;
+        this.lifetime = 550;
         this.elapsed = 0;
+        this.ringRadius = 22;
+        this.ringAlpha = 0.9;
+        this.particles = Array.from({length: 10}, (_, i) => {
+          const angle = (i / 10) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+          const speed = 80 + Math.random() * 90;
+          return { x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+                   r: 2.5 + Math.random() * 2.5, alpha: 1 };
+        });
       }
       tick(dt) {
         this.elapsed += dt;
         const t = Math.min(1, this.elapsed / this.lifetime);
-        this.radius = 22 + 44 * t;
-        this.alpha = 0.5 * (1 - t);
+        this.ringRadius = 22 + 62 * t;
+        this.ringAlpha = 0.9 * (1 - t);
+        for (const p of this.particles) {
+          p.x += p.vx * dt / 1000;
+          p.y += p.vy * dt / 1000;
+          p.alpha = Math.max(0, 1 - t * 1.3);
+        }
       }
       isDone() { return this.elapsed >= this.lifetime; }
     }
@@ -331,7 +348,7 @@
               const result = this.ruleEngine.apply(a, b);
               if (result) {
                 result.deleteBall.state = 'dying';
-                this.explosions.push(new Explosion(result.deleteBall.x, result.deleteBall.y));
+                this.explosions.push(new Explosion(result.deleteBall.x, result.deleteBall.y, result.deleteBall.explosionColor));
                 const mx = (a.x + b.x) / 2;
                 const my = (a.y + b.y) / 2;
                 this.annotations.push(new Annotation(mx, my, result.annotation));
@@ -450,26 +467,26 @@
         ctx.save();
         ctx.globalAlpha = alpha;
 
-        // Shadow
-        ctx.shadowColor = 'rgba(0,0,0,0.10)';
-        ctx.shadowBlur = 10;
-        ctx.shadowOffsetY = 2;
+        // Colored shadow
+        ctx.shadowColor = ball.strokeColor;
+        ctx.shadowBlur = 14;
+        ctx.shadowOffsetY = 3;
 
         // Fill
         ctx.beginPath();
         ctx.arc(x, y, radius, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = ball.fillColor;
         ctx.fill();
 
         // Stroke
         ctx.shadowBlur = 0;
         ctx.shadowOffsetY = 0;
-        ctx.strokeStyle = '#cccccc';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = ball.strokeColor;
+        ctx.lineWidth = 2;
         ctx.stroke();
 
         // Number
-        ctx.fillStyle = '#444444';
+        ctx.fillStyle = ball.textColor;
         ctx.font = 'bold 13px system-ui, -apple-system, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
@@ -480,14 +497,27 @@
 
       _drawExplosion(exp) {
         const ctx = this.ctx;
+
+        // Expanding ring
         ctx.save();
-        ctx.globalAlpha = exp.alpha;
+        ctx.globalAlpha = exp.ringAlpha;
         ctx.beginPath();
-        ctx.arc(exp.x, exp.y, exp.radius, 0, Math.PI * 2);
-        ctx.strokeStyle = '#aaaaaa';
-        ctx.lineWidth = 1.5;
+        ctx.arc(exp.x, exp.y, exp.ringRadius, 0, Math.PI * 2);
+        ctx.strokeStyle = exp.color;
+        ctx.lineWidth = 2.5;
         ctx.stroke();
         ctx.restore();
+
+        // Particles
+        for (const p of exp.particles) {
+          ctx.save();
+          ctx.globalAlpha = p.alpha;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fillStyle = exp.color;
+          ctx.fill();
+          ctx.restore();
+        }
       }
 
       _drawAnnotation(ann) {
@@ -510,22 +540,22 @@
 
         // "prime" label under each surviving ball
         if (sim.endStateTextAlpha > 0) {
-          ctx.save();
-          ctx.globalAlpha = sim.endStateTextAlpha * 0.5;
-          ctx.fillStyle = '#aaaaaa';
-          ctx.font = '10px system-ui, -apple-system, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'top';
           for (const ball of alive) {
+            ctx.save();
+            ctx.globalAlpha = sim.endStateTextAlpha * 0.75;
+            ctx.fillStyle = ball.strokeColor;
+            ctx.font = 'bold 10px system-ui, -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'top';
             ctx.fillText('prime', ball.x, ball.y + ball.radius + 4);
+            ctx.restore();
           }
-          ctx.restore();
 
           // "Only primes remain." centred bottom
           ctx.save();
           ctx.globalAlpha = sim.endStateTextAlpha;
-          ctx.fillStyle = '#888888';
-          ctx.font = '14px system-ui, -apple-system, sans-serif';
+          ctx.fillStyle = '#555555';
+          ctx.font = '16px system-ui, -apple-system, sans-serif';
           ctx.textAlign = 'center';
           ctx.textBaseline = 'bottom';
           ctx.fillText('Only primes remain.', W / 2, H - 16);
