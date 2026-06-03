@@ -222,6 +222,155 @@
 
       return true;
     }
+
+    // ---- Simulation ----
+    class Simulation {
+      constructor(canvas, ruleEngine) {
+        this.canvas = canvas;
+        this.ruleEngine = ruleEngine;
+        this.balls = [];
+        this.annotations = [];
+        this.speedMultiplier = 1.0;
+        this.nextSpawnIndex = 0;    // 0-based; ball number = index + 2
+        this.spawnTimer = 0;
+        this.spawnInterval = 80;    // ms between spawns
+        this.manualBallNumber = 101;
+        this.endState = false;
+        this.endStateTimer = 0;
+        this.endStateDimAlpha = 0;  // 0 → 0.4
+        this.endStateTextAlpha = 0; // 0 → 1
+      }
+
+      start() {
+        this.reset();
+      }
+
+      reset() {
+        this.balls = [];
+        this.annotations = [];
+        this.speedMultiplier = 1.0;
+        this.nextSpawnIndex = 0;
+        this.spawnTimer = 0;
+        this.manualBallNumber = 101;
+        this.endState = false;
+        this.endStateTimer = 0;
+        this.endStateDimAlpha = 0;
+        this.endStateTextAlpha = 0;
+      }
+
+      update(dt) {
+        this._spawnBalls(dt);
+        this._moveBalls(dt);
+        this._detectCollisions();
+        this._tickAnnotations(dt);
+        this._tickDyingBalls(dt);
+        this._updateEndState(dt);
+      }
+
+      _spawnBalls(dt) {
+        if (this.nextSpawnIndex >= 99) return; // all 99 balls (2-100) spawned
+        this.spawnTimer += dt;
+        while (this.spawnTimer >= this.spawnInterval && this.nextSpawnIndex < 99) {
+          this._spawnBall(this.nextSpawnIndex + 2);
+          this.nextSpawnIndex++;
+          this.spawnTimer -= this.spawnInterval;
+        }
+      }
+
+      _spawnBall(number) {
+        const r = 22;
+        const x = r + Math.random() * (this.canvas.width - 2 * r);
+        const y = r;
+        const angle = Math.random() * 2 * Math.PI;
+        const speed = 150; // px/s
+        this.balls.push(new Ball(number, x, y, Math.cos(angle) * speed, Math.sin(angle) * speed));
+      }
+
+      _moveBalls(dt) {
+        const effectiveDt = dt * this.speedMultiplier;
+        const W = this.canvas.width;
+        const H = this.canvas.height;
+        for (const ball of this.balls) {
+          if (!ball.isAlive()) continue;
+          ball.x += ball.vx * effectiveDt / 1000;
+          ball.y += ball.vy * effectiveDt / 1000;
+          bounceWalls(ball, W, H);
+        }
+      }
+
+      _detectCollisions() {
+        const alive = this.balls.filter(b => b.isAlive());
+        for (let i = 0; i < alive.length; i++) {
+          for (let j = i + 1; j < alive.length; j++) {
+            const a = alive[i];
+            const b = alive[j];
+            const collided = resolveCollision(a, b);
+            if (collided) {
+              const result = this.ruleEngine.apply(a, b);
+              if (result) {
+                result.deleteBall.state = 'dying';
+                const mx = (a.x + b.x) / 2;
+                const my = (a.y + b.y) / 2;
+                this.annotations.push(new Annotation(mx, my, result.annotation));
+                this._checkEndState();
+              }
+            }
+          }
+        }
+      }
+
+      _tickAnnotations(dt) {
+        for (const ann of this.annotations) ann.tick(dt);
+        this.annotations = this.annotations.filter(a => !a.isDone());
+      }
+
+      _tickDyingBalls(dt) {
+        for (const ball of this.balls) {
+          if (ball.state === 'dying') ball.tick(dt);
+        }
+      }
+
+      _checkEndState() {
+        if (this.endState) return;
+        // Wait until all balls have spawned before checking
+        if (this.nextSpawnIndex < 99) return;
+        const alive = this.balls.filter(b => b.isAlive());
+        if (alive.length === 0) return;
+        if (alive.every(b => isPrime(b.number))) {
+          this.endState = true;
+        }
+      }
+
+      _updateEndState(dt) {
+        if (!this.endState) return;
+        this.endStateTimer += dt;
+        // Slow down over 2000ms
+        if (this.speedMultiplier > 0.3) {
+          this.speedMultiplier = Math.max(0.3, this.speedMultiplier - dt / 2000);
+        }
+        // Dim canvas: fade to 0.4 over 2000ms
+        this.endStateDimAlpha = Math.min(0.4, this.endStateTimer / 2000 * 0.4);
+        // Text: fade in after 1000ms
+        if (this.endStateTimer > 1000) {
+          this.endStateTextAlpha = Math.min(1, (this.endStateTimer - 1000) / 800);
+        }
+      }
+
+      dropBall(x, y) {
+        const angle = Math.random() * 2 * Math.PI;
+        const speed = 150;
+        this.balls.push(new Ball(this.manualBallNumber++, x, y,
+          Math.cos(angle) * speed, Math.sin(angle) * speed));
+        // Cancel end state if active
+        if (this.endState) {
+          this.endState = false;
+          this.endStateTimer = 0;
+          this.endStateDimAlpha = 0;
+          this.endStateTextAlpha = 0;
+          this.speedMultiplier = 1.0;
+        }
+      }
+    }
   </script>
 </body>
 </html>
